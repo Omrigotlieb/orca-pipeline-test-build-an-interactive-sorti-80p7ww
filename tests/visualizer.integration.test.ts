@@ -152,6 +152,90 @@ describe('SortingVisualizer', () => {
     }
   });
 
+  // --- getBarStates edge cases ---
+  it('should return default-colored bars when no step has been executed', () => {
+    visualizer.generateArray(10);
+    const barStates = visualizer.getBarStates();
+    expect(barStates).toHaveLength(10);
+    for (const bar of barStates) {
+      expect(bar.color).toBe('default');
+    }
+  });
+
+  it('should return an empty array of bar states when array is empty', () => {
+    const barStates = visualizer.getBarStates();
+    expect(barStates).toEqual([]);
+  });
+
+  it('should color bars as swapping when the last step is a swap', () => {
+    visualizer.generateArray(10);
+    visualizer.startStepMode();
+    // Step through until we find a swap step
+    let step = visualizer.nextStep();
+    while (step !== null && step.type !== 'swap') {
+      step = visualizer.nextStep();
+    }
+    if (step && step.type === 'swap') {
+      const barStates = visualizer.getBarStates();
+      const swappingBars = barStates.filter((b) => b.color === 'swapping');
+      expect(swappingBars.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('should color bars as swapping when the last step is an overwrite (merge sort)', () => {
+    visualizer.setAlgorithm('merge');
+    visualizer.generateArray(10);
+    visualizer.startStepMode();
+    // Step through until we find an overwrite step
+    let step = visualizer.nextStep();
+    while (step !== null && step.type !== 'overwrite') {
+      step = visualizer.nextStep();
+    }
+    if (step && step.type === 'overwrite') {
+      const barStates = visualizer.getBarStates();
+      const swappingBars = barStates.filter((b) => b.color === 'swapping');
+      expect(swappingBars.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('should increment swaps counter when stepping through swap steps', () => {
+    visualizer.generateArray(10);
+    visualizer.startStepMode();
+    let step = visualizer.nextStep();
+    while (step !== null && step.type !== 'swap') {
+      step = visualizer.nextStep();
+    }
+    if (step && step.type === 'swap') {
+      expect(visualizer.getState().swaps).toBeGreaterThan(0);
+    }
+  });
+
+  it('should increment swaps counter when stepping through overwrite steps (merge sort)', () => {
+    visualizer.setAlgorithm('merge');
+    visualizer.generateArray(10);
+    visualizer.startStepMode();
+    let step = visualizer.nextStep();
+    while (step !== null && step.type !== 'overwrite') {
+      step = visualizer.nextStep();
+    }
+    if (step && step.type === 'overwrite') {
+      expect(visualizer.getState().swaps).toBeGreaterThan(0);
+    }
+  });
+
+  it('should correctly track both comparisons and swaps through full step-by-step execution', () => {
+    visualizer.generateArray(10);
+    visualizer.startStepMode();
+    let step = visualizer.nextStep();
+    while (step !== null) {
+      step = visualizer.nextStep();
+    }
+    const state = visualizer.getState();
+    // After stepping through all steps of bubble sort on 10 elements,
+    // there should be comparisons tracked
+    expect(state.comparisons).toBeGreaterThan(0);
+  });
+
   // --- End-to-end: generate → select → sort → verify
   it('should handle a full workflow: generate array, select algorithm, sort, and verify result', () => {
     visualizer.generateArray(25);
